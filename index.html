@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Finlay Tea Bangladesh – Division Sales Dashboard</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=DM+Sans:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #EEF2EE;
+      --card: #FFFFFF;
+      --ink: #17261D;
+      --mute: #5B6B61;
+      --line: #D5DDD6;
+      --leaf: #2F5D3F;
+      --liquor: #B8651B;
+      --up: #1E7A45;
+      --down: #B3321F;
+      --warn: #9A6A00;
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0F1812;
+        --card: #17241C;
+        --ink: #E7EFE8;
+        --mute: #9DB0A3;
+        --line: #2B3C31;
+        --leaf: #6DB38A;
+        --liquor: #E39A55;
+        --up: #5CC98A;
+        --down: #F08A78;
+        --warn: #E8BC52;
+        color-scheme: dark
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0F1812;
+      --card: #17241C;
+      --ink: #E7EFE8;
+      --mute: #9DB0A3;
+      --line: #2B3C31;
+      --leaf: #6DB38A;
+      --liquor: #E39A55;
+      --up: #5CC98A;
+      --down: #F08A78;
+      --warn: #E8BC52;
+      color-scheme: dark
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px)
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'DM Sans', system-ui, sans-serif
+    }
+
+    h1,
+    h2,
+    .ser {
+      font-family: 'Fraunces', Georgia, serif
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums
+    }
+
+    select {
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: .4rem .6rem
+    }
+
+    select:focus-visible {
+      outline: 2px solid var(--leaf);
+      outline-offset: 2px
+    }
+
+    .scroll-x {
+      overflow-x: auto
+    }
+  </style>
+</head>
+
+<body>
+  <main class="max-w-6xl mx-auto px-4 py-6 sm:py-10">
+
+    <header class="flex flex-wrap items-end justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-3xl sm:text-4xl font-bold" style="color:var(--leaf)">Finlay Tea Bangladesh</h1>
+        <p class="mt-1" style="color:var(--mute)">Division-wise sales, month against previous month, with a 24-month
+          view</p>
+      </div>
+      <label class="text-sm" style="color:var(--mute)">Month to review
+        <select id="month" class="ml-2 text-base"></select>
+      </label>
+    </header>
+
+    <div class="card p-3 mb-6 text-sm" style="border-left:4px solid var(--liquor)">
+      <b>Sample figures.</b> No Finlay sales data was available to me, so these numbers are generated to show how the
+      dashboard works. Replace the <code>BASE</code> table in the script with your actual monthly sales by division (BDT
+      lakh) and everything on this page updates.
+    </div>
+
+    <section id="kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6"></section>
+
+    <section class="grid lg:grid-cols-5 gap-4 mb-6">
+      <div class="card p-4 lg:col-span-3">
+        <h2 class="text-xl font-semibold mb-1">Sales by division</h2>
+        <p class="text-sm mb-3" style="color:var(--mute)" id="barSub"></p>
+        <div style="height:300px"><canvas id="bar" role="img"
+            aria-label="Grouped bar chart of sales by division, selected month against previous month"></canvas></div>
+      </div>
+      <div class="card p-4 lg:col-span-2">
+        <h2 class="text-xl font-semibold mb-1">Two-year trend</h2>
+        <p class="text-sm mb-3" style="color:var(--mute)">Total sales, BDT lakh, against the same month a year earlier
+        </p>
+        <div style="height:300px"><canvas id="line" role="img"
+            aria-label="Line chart of total monthly sales with prior-year comparison"></canvas></div>
+      </div>
+    </section>
+
+    <section class="card p-4 mb-6">
+      <h2 class="text-xl font-semibold mb-3">Division scorecard</h2>
+      <div class="scroll-x">
+        <table class="w-full text-sm num" id="tbl">
+          <thead>
+            <tr class="text-left" style="color:var(--mute);border-bottom:1px solid var(--line)">
+              <th class="py-2 pr-3">Division</th>
+              <th class="pr-3 text-right">This month</th>
+              <th class="pr-3 text-right">Previous month</th>
+              <th class="pr-3 text-right">Change</th>
+              <th class="pr-3 text-right">Vs last year</th>
+              <th class="pr-3 text-right">Share</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid lg:grid-cols-2 gap-4">
+      <div class="card p-4">
+        <h2 class="text-xl font-semibold mb-3">What each division needs now</h2>
+        <ul id="divActions" class="space-y-3 text-sm"></ul>
+      </div>
+      <div class="card p-4">
+        <h2 class="text-xl font-semibold mb-3">National development priorities</h2>
+        <ul class="space-y-3 text-sm">
+          <li><b>Deepen retail reach.</b> Add wholesalers and sub-distributors in the lowest-share divisions before
+            adding new promotions; stock-outs cost more than price gaps.</li>
+          <li><b>Plan around the winter peak.</b> Sales rise from November to February. Pre-position stock and trade
+            offers by mid-October, not when demand has already started.</li>
+          <li><b>Grow small and mid-size packs.</b> Entry packs bring in first-time and rural buyers; track pack mix per
+            division monthly.</li>
+          <li><b>Cut volatility.</b> Set a minimum stock cover per distributor and review any division that moves more
+            than 5% month on month.</li>
+          <li><b>Tell the garden story.</b> Use traceability and quality claims in modern trade and on pack to defend
+            price against loose tea.</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ---- DATA: replace with real monthly sales (BDT lakh). Months run Nov 2024 to Oct 2026. ----
+    const BASE = {
+      "Dhaka": { b: 410, g: .09, adj: 1 },
+      "Chattogram": { b: 300, g: .07, adj: 1 },
+      "Sylhet": { b: 220, g: .05, adj: 1.04 },
+      "Khulna": { b: 150, g: .04, adj: .93 },
+      "Rajshahi": { b: 120, g: .11, adj: 1 },
+      "Rangpur": { b: 95, g: .12, adj: 1.02 },
+      "Barishal": { b: 70, g: .03, adj: .92 },
+      "Mymensingh": { b: 85, g: .08, adj: 1 }
+    };
+    const SEASON = [1.12, 1.08, 1, .98, .95, .92, .9, .93, .97, 1.02, 1.08, 1.14];
+    const N = 23, divs = Object.keys(BASE);
+    function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+    const R = rng(2026), D = {};
+    divs.forEach(d => { const c = BASE[d]; D[d] = []; for (let m = 0; m < N; m++) { const cal = (10 + m) % 12; let v = c.b * Math.pow(1 + c.g, m / 12) * SEASON[cal] * (1 + (R() - .5) * .06); if (m >= N - 2) v *= c.adj; D[d].push(Math.round(v)) } });
+    const label = m => new Date(2024, 10 + m, 1).toLocaleString('en-GB', { month: 'short', year: 'numeric' });
+    const tot = m => divs.reduce((a, d) => a + D[d][m], 0);
+    const pct = (a, b) => b ? ((a - b) / b * 100) : null;
+    const fmt = n => n.toLocaleString('en-IN');
+    const sg = p => p === null ? '–' : (p >= 0 ? '+' : '−') + Math.abs(p).toFixed(1) + '%';
+    const col = p => p === null ? 'var(--mute)' : p >= 0 ? 'var(--up)' : 'var(--down)';
+
+    const sel = document.getElementById('month');
+    for (let m = N - 1; m >= 1; m--) { const o = document.createElement('option'); o.value = m; o.textContent = label(m) + ' vs ' + label(m - 1); sel.appendChild(o) }
+    let bar, line;
+    const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+    function render() {
+      const m = +sel.value, p = m - 1, y = m - 12;
+      const T = tot(m), P = tot(p), Y = y >= 0 ? tot(y) : null;
+      const rows = divs.map(d => ({ d, c: D[d][m], p: D[d][p], mom: pct(D[d][m], D[d][p]), yoy: y >= 0 ? pct(D[d][m], D[d][y]) : null, share: D[d][m] / T * 100 })).sort((a, b) => b.c - a.c);
+      const best = [...rows].sort((a, b) => b.mom - a.mom)[0], worst = [...rows].sort((a, b) => a.mom - b.mom)[0];
+      const k = [
+        ['Total sales', fmt(T) + ' lakh', sg(pct(T, P)) + ' vs ' + label(p), col(pct(T, P))],
+        ['Versus last year', y >= 0 ? sg(pct(T, Y)) : '–', y >= 0 ? 'vs ' + label(y) : 'Needs 12 months of history', col(y >= 0 ? pct(T, Y) : null)],
+        ['Strongest division', best.d, sg(best.mom) + ' month on month', col(best.mom)],
+        ['Weakest division', worst.d, sg(worst.mom) + ' month on month', col(worst.mom)]
+      ];
+      document.getElementById('kpis').innerHTML = k.map(x => `<div class="card p-4"><div class="text-sm" style="color:var(--mute)">${x[0]}</div><div class="ser text-2xl font-bold mt-1 num">${x[1]}</div><div class="text-sm mt-1 num" style="color:${x[3]}">${x[2]}</div></div>`).join('');
+
+      document.querySelector('#tbl tbody').innerHTML = rows.map(r => {
+        const st = r.mom < -3 ? ['Needs recovery', 'var(--down)'] : r.mom < 0 ? ['Watch', 'var(--warn)'] : ['Growing', 'var(--up)'];
+        return `<tr style="border-bottom:1px solid var(--line)"><td class="py-2 pr-3 font-medium">${r.d}</td><td class="pr-3 text-right">${fmt(r.c)}</td><td class="pr-3 text-right">${fmt(r.p)}</td><td class="pr-3 text-right" style="color:${col(r.mom)}">${sg(r.mom)}</td><td class="pr-3 text-right" style="color:${col(r.yoy)}">${sg(r.yoy)}</td><td class="pr-3 text-right">${r.share.toFixed(1)}%</td><td><span style="color:${st[1]};font-weight:700">${st[0]}</span></td></tr>`
+      }).join('');
+
+      const avg = pct(T, P);
+      document.getElementById('divActions').innerHTML = rows.map(r => {
+        let t;
+        if (r.mom < -3) t = 'Sales fell sharply. Check distributor stock-outs and outstanding credit first, then run a 4-week trade scheme and field visits to the top 20 outlets.';
+        else if (r.mom < 0) t = 'Slight dip. Review route coverage and price gaps against competing brands before the slide deepens.';
+        else if (r.share < 8 && r.mom >= avg) t = 'Growing from a small base. Add sub-distributors and van-sales routes to convert this momentum into share.';
+        else if (r.share >= 20) t = 'Core market. Defend with modern-trade visibility and push premium packs; growth here moves the national total.';
+        else t = 'Steady. Hold coverage and test one new pack or promotion to lift above the national trend.';
+        return `<li class="flex gap-3"><span class="num font-bold w-24 shrink-0" style="color:${col(r.mom)}">${r.d}</span><span>${t}</span></li>`
+      }).join('');
+
+      document.getElementById('barSub').textContent = label(m) + ' against ' + label(p) + ', BDT lakh';
+      const tick = css('--mute'), grid = css('--line');
+      Chart.defaults.font.family = "'DM Sans',sans-serif";
+      if (bar) bar.destroy(); if (line) line.destroy();
+      bar = new Chart(document.getElementById('bar'), { type: 'bar', data: { labels: rows.map(r => r.d), datasets: [{ label: label(p), data: rows.map(r => r.p), backgroundColor: css('--line'), borderColor: tick, borderWidth: 1 }, { label: label(m), data: rows.map(r => r.c), backgroundColor: css('--leaf') }] }, options: { maintainAspectRatio: false, plugins: { legend: { labels: { color: tick } } }, scales: { x: { ticks: { color: tick }, grid: { display: false } }, y: { ticks: { color: tick }, grid: { color: grid } } } } });
+      const L = [...Array(N).keys()];
+      line = new Chart(document.getElementById('line'), { type: 'line', data: { labels: L.map(label), datasets: [{ label: 'Total', data: L.map(tot), borderColor: css('--leaf'), backgroundColor: css('--leaf'), pointRadius: L.map(i => i === m ? 6 : 0), tension: .3 }, { label: 'Same month last year', data: L.map(i => i >= 12 ? tot(i - 12) : null), borderColor: css('--liquor'), borderDash: [5, 4], pointRadius: 0, tension: .3 }] }, options: { maintainAspectRatio: false, plugins: { legend: { labels: { color: tick } } }, scales: { x: { ticks: { color: tick, maxTicksLimit: 6 }, grid: { display: false } }, y: { ticks: { color: tick }, grid: { color: grid } } } } });
+    }
+    sel.addEventListener('change', render);
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+    render();
+  </script>
+</body>
+
+</html>
